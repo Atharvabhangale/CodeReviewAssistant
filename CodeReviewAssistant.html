@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Review Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+        }
+        .fira-code {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Simple scrollbar styling for a more modern look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; /* bg-gray-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; /* bg-gray-600 */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; /* bg-gray-500 */
+        }
+        /* Custom styles for the generated review content */
+        .review-content h3 {
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 600; /* font-semibold */
+            margin-top: 1.5rem; /* mt-6 */
+            margin-bottom: 0.5rem; /* mb-2 */
+            color: #d1d5db; /* text-gray-300 */
+        }
+        .review-content ul {
+            list-style-type: disc;
+            padding-left: 1.5rem; /* pl-6 */
+            margin-bottom: 1rem; /* mb-4 */
+        }
+        .review-content li {
+            margin-bottom: 0.5rem; /* mb-2 */
+        }
+        .review-content strong {
+            color: #f9fafb; /* text-gray-50 */
+            font-weight: 600;
+        }
+        .review-content code {
+            background-color: #374151; /* bg-gray-700 */
+            color: #f3f4f6; /* text-gray-200 */
+            padding: 0.125rem 0.25rem;
+            border-radius: 0.25rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.875rem;
+        }
+        .review-content pre {
+            background-color: #1f2937; /* bg-gray-800 */
+            border-radius: 0.5rem; /* rounded-lg */
+            padding: 1rem; /* p-4 */
+            margin-top: 1rem; /* mt-4 */
+            margin-bottom: 1rem; /* mb-4 */
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .review-content pre code {
+            background-color: transparent;
+            padding: 0;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-6xl mx-auto">
+            
+            <!-- Header Section -->
+            <header class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-white tracking-tight">AI Code Review Assistant</h1>
+                <p class="mt-2 text-lg text-gray-400">Get instant feedback on your code. Powered by Gemini.</p>
+            </header>
+            
+            <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <!-- Input Panel -->
+                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
+                    <h2 class="text-2xl font-semibold mb-4 text-white">Your Code</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label for="language-select" class="block text-sm font-medium text-gray-300 mb-1">Language</label>
+                            <select id="language-select" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm">
+                                <option>JavaScript</option>
+                                <option>Python</option>
+                                <option>HTML</option>
+                                <option>CSS</option>
+                                <option>Java</option>
+                                <option>C++</option>
+                                <option>C#</option>
+                                <option>TypeScript</option>
+                                <option>PHP</option>
+                                <option>Go</option>
+                                <option>Rust</option>
+                                <option>SQL</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="review-type" class="block text-sm font-medium text-gray-300 mb-1">Review Type</label>
+                            <select id="review-type" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm">
+                                <option value="suggest improvements">Suggest Improvements</option>
+                                <option value="find potential bugs">Find Potential Bugs</option>
+                                <option value="check for style issues and best practices">Check Style & Best Practices</option>
+                                <option value="add comments and documentation">Add Comments & Documentation</option>
+                                <option value="explain the code">Explain This Code</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="code-input" class="block text-sm font-medium text-gray-300 mb-1">Code Snippet</label>
+                            <textarea id="code-input" rows="15" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm" placeholder="Paste your code here..."></textarea>
+                        </div>
+                        
+                        <button id="review-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center transition-all duration-200">
+                            <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.543L16.5 21.75l-.398-1.207a3.375 3.375 0 00-2.455-2.456L12.75 18l1.207-.398a3.375 3.375 0 002.455-2.456L16.5 14.25l.398 1.207a3.375 3.375 0 002.456 2.456L20.25 18l-1.207.398a3.375 3.375 0 00-2.456 2.456z" />
+                            </svg>
+                            Review Code
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Output Panel -->
+                <div id="output-panel" class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-semibold text-white">Review Feedback</h2>
+                        <button id="copy-button" title="Copy to Clipboard" class="hidden bg-gray-700 hover:bg-gray-600 text-gray-300 p-2 rounded-md transition-colors">
+                            <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375V9.375a2.25 2.25 0 00-2.25-2.25H1.5A2.25 2.25 0 00-.75 9.375v10.125c0 1.24 1.01 2.25 2.25 2.25h10.5A2.25 2.25 0 0013.5 21.75z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="loader" class="hidden flex flex-col items-center justify-center h-full text-center text-gray-400">
+                        <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-4 text-lg font-medium">Analyzing your code...</p>
+                        <p class="text-sm">This might take a moment.</p>
+                    </div>
+
+                    <div id="placeholder" class="text-center h-full flex flex-col justify-center items-center text-gray-500">
+                         <svg class="w-16 h-16 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                        </svg>
+                        <p class="text-lg font-medium">Your code review will appear here.</p>
+                        <p class="text-sm">Just paste your code and click "Review Code" to start.</p>
+                    </div>
+                    
+                    <div id="review-output" class="prose prose-invert max-w-none review-content"></div>
+                </div>
+                
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const reviewButton = document.getElementById('review-button');
+        const codeInput = document.getElementById('code-input');
+        const languageSelect = document.getElementById('language-select');
+        const reviewTypeSelect = document.getElementById('review-type');
+        const reviewOutput = document.getElementById('review-output');
+        const loader = document.getElementById('loader');
+        const placeholder = document.getElementById('placeholder');
+        const copyButton = document.getElementById('copy-button');
+
+        // --- Sample Code for Placeholder ---
+        const sampleCode = `function factorial(n) {
+  if (n < 0) {
+    return "Number must be non-negative.";
+  }
+  // Base case: if n is 0, factorial is 1
+  if (n == 0) {
+    return 1;
+  }
+  // Recursive case
+  var result = n * factorial(n - 1);
+  return result;
+}
+
+console.log(factorial(5));`;
+        codeInput.value = sampleCode;
+        
+        // --- Gemini API Call Logic ---
+        const handleReview = async () => {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+            const reviewType = reviewTypeSelect.value;
+
+            if (!code.trim()) {
+                reviewOutput.innerHTML = '<p class="text-red-400">Please enter some code to review.</p>';
+                return;
+            }
+
+            // UI updates for loading state
+            placeholder.classList.add('hidden');
+            reviewOutput.innerHTML = '';
+            loader.classList.remove('hidden');
+            reviewButton.disabled = true;
+            reviewButton.classList.add('opacity-50', 'cursor-not-allowed');
+            copyButton.classList.add('hidden');
+
+            const systemPrompt = `You are an expert code reviewer. Analyze the following code snippet and provide a detailed, constructive review.
+            - Format your response using Markdown.
+            - Use headings for different sections (e.g., ### Overall Feedback, ### Suggestions for Improvement, ### Potential Bugs).
+            - Use bullet points for specific comments.
+            - Use code blocks for corrected or suggested code snippets.
+            - Be clear, concise, and helpful.`;
+            
+            const userQuery = `Please review the following ${language} code. The user is asking you to "${reviewType}".\n\n\`\`\`${language.toLowerCase()}\n${code}\n\`\`\``;
+
+            const apiKey = ""; // API key will be provided by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                // Call API with exponential backoff
+                const response = await callApiWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const reviewText = candidate.content.parts[0].text;
+                    reviewOutput.innerHTML = parseMarkdown(reviewText);
+                    copyButton.classList.remove('hidden');
+                } else {
+                    throw new Error("Received an invalid response from the API.");
+                }
+            } catch (error) {
+                console.error('API Error:', error);
+                reviewOutput.innerHTML = `<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded-md">
+                    <strong class="font-bold">Error:</strong>
+                    <span class="block sm:inline">${error.message || 'Failed to get review. Please try again.'}</span>
+                </div>`;
+            } finally {
+                // Restore UI state
+                loader.classList.add('hidden');
+                reviewButton.disabled = false;
+                reviewButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        };
+
+        // --- Exponential Backoff for API Retries ---
+        async function callApiWithBackoff(url, options, retries = 3, delay = 1000) {
+            try {
+                return await fetch(url, options);
+            } catch (error) {
+                if (retries > 0) {
+                    // Don't log retries to console as errors
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return callApiWithBackoff(url, options, retries - 1, delay * 2);
+                } else {
+                    throw error;
+                }
+            }
+        }
+        
+        // --- Simple Markdown to HTML Parser ---
+        function parseMarkdown(text) {
+             let html = text
+                // Code blocks (```...```)
+                .replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+                    const escapedCode = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<pre><code class="language-${lang}">${escapedCode.trim()}</code></pre>`;
+                })
+                // Headings (###, ##, #)
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+                .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+                // Bold (**...**)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                // Italic (*...*)
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                // Inline code (`...`)
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                // Unordered lists (- or *)
+                .replace(/^\s*[-*] (.*$)/gim, '<ul><li>$1</li></ul>')
+                .replace(/<\/ul>\n<ul>/g, ''); // Join consecutive list items
+            
+             // Paragraphs (handle newlines)
+             return html.split('\n').map(p => {
+                 if (p.trim().startsWith('<') || p.trim() === '') return p;
+                 return `<p>${p}</p>`;
+             }).join('').replace(/<p><(h[1-3]|ul|pre)>/g, '<$1>').replace(/<\/(h[1-3]|ul|pre)><\/p>/g, '</$1>');
+        }
+
+        // --- Clipboard Logic ---
+        const handleCopy = () => {
+            // Using a temporary textarea for robust copying
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = reviewOutput.innerText; // Use innerText to get clean text
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            // Using execCommand as a fallback for iframe environments
+            try {
+                document.execCommand('copy');
+                copyButton.title = 'Copied!';
+                setTimeout(() => { copyButton.title = 'Copy to Clipboard'; }, 2000);
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+                copyButton.title = 'Copy failed!';
+                 setTimeout(() => { copyButton.title = 'Copy to Clipboard'; }, 2000);
+            }
+            document.body.removeChild(tempTextArea);
+        };
+
+        // --- Event Listeners ---
+        reviewButton.addEventListener('click', handleReview);
+        copyButton.addEventListener('click', handleCopy);
+
+    </script>
+</body>
+</html>
