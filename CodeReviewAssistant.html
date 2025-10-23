@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Code Review Assistant</title>
+    <title>AI Code Review System</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
@@ -14,7 +14,7 @@
         .fira-code {
             font-family: 'Fira Code', monospace;
         }
-        /* Simple scrollbar styling for a more modern look */
+        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -29,27 +29,37 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #6b7280; /* bg-gray-500 */
         }
+        
         /* Custom styles for the generated review content */
-        .review-content h3 {
+        .report-content h2 {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600; /* font-semibold */
+            margin-top: 1.25rem; /* mt-5 */
+            margin-bottom: 0.5rem; /* mb-2 */
+            padding-bottom: 0.25rem; /* pb-1 */
+            border-bottom: 1px solid #374151; /* border-gray-700 */
+            color: #e5e7eb; /* text-gray-200 */
+        }
+        .report-content h3 {
             font-size: 1.125rem; /* text-lg */
             font-weight: 600; /* font-semibold */
-            margin-top: 1.5rem; /* mt-6 */
+            margin-top: 1rem; /* mt-4 */
             margin-bottom: 0.5rem; /* mb-2 */
             color: #d1d5db; /* text-gray-300 */
         }
-        .review-content ul {
+        .report-content ul {
             list-style-type: disc;
             padding-left: 1.5rem; /* pl-6 */
             margin-bottom: 1rem; /* mb-4 */
         }
-        .review-content li {
+        .report-content li {
             margin-bottom: 0.5rem; /* mb-2 */
         }
-        .review-content strong {
+        .report-content strong {
             color: #f9fafb; /* text-gray-50 */
             font-weight: 600;
         }
-        .review-content code {
+        .report-content code {
             background-color: #374151; /* bg-gray-700 */
             color: #f3f4f6; /* text-gray-200 */
             padding: 0.125rem 0.25rem;
@@ -57,7 +67,7 @@
             font-family: 'Fira Code', monospace;
             font-size: 0.875rem;
         }
-        .review-content pre {
+        .report-content pre {
             background-color: #1f2937; /* bg-gray-800 */
             border-radius: 0.5rem; /* rounded-lg */
             padding: 1rem; /* p-4 */
@@ -67,217 +77,357 @@
             white-space: pre-wrap;
             word-wrap: break-word;
         }
-        .review-content pre code {
+        .report-content pre code {
             background-color: transparent;
             padding: 0;
             font-size: 0.875rem;
         }
+        .report-content p {
+            margin-bottom: 1rem; /* mb-4 */
+            line-height: 1.6;
+        }
+
+        /* Loading Spinner */
+        #loader .spinner {
+            border: 4px solid #374151; /* border-gray-700 */
+            border-top-color: #6366f1; /* border-indigo-500 */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
-<body class="text-gray-200">
+<body class="text-gray-300">
 
-    <div class="min-h-screen flex flex-col items-center justify-center p-4">
-        <div class="w-full max-w-6xl mx-auto">
-            
-            <!-- Header Section -->
-            <header class="text-center mb-8">
-                <h1 class="text-4xl font-bold text-white tracking-tight">AI Code Review Assistant</h1>
-                <p class="mt-2 text-lg text-gray-400">Get instant feedback on your code. Powered by Gemini.</p>
-            </header>
-            
-            <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                
-                <!-- Input Panel -->
-                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                    <h2 class="text-2xl font-semibold mb-4 text-white">Your Code</h2>
-                    
-                    <div class="space-y-4">
-                        <div>
-                            <label for="language-select" class="block text-sm font-medium text-gray-300 mb-1">Language</label>
-                            <select id="language-select" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm">
-                                <option>JavaScript</option>
-                                <option>Python</option>
-                                <option>HTML</option>
-                                <option>CSS</option>
-                                <option>Java</option>
-                                <option>C++</option>
-                                <option>C#</option>
-                                <option>TypeScript</option>
-                                <option>PHP</option>
-                                <option>Go</option>
-                                <option>Rust</option>
-                                <option>SQL</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="review-type" class="block text-sm font-medium text-gray-300 mb-1">Review Type</label>
-                            <select id="review-type" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm">
-                                <option value="suggest improvements">Suggest Improvements</option>
-                                <option value="find potential bugs">Find Potential Bugs</option>
-                                <option value="check for style issues and best practices">Check Style & Best Practices</option>
-                                <option value="add comments and documentation">Add Comments & Documentation</option>
-                                <option value="explain the code">Explain This Code</option>
-                            </select>
-                        </div>
-                        
-                        <div>
-                            <label for="code-input" class="block text-sm font-medium text-gray-300 mb-1">Code Snippet</label>
-                            <textarea id="code-input" rows="15" class="w-full bg-gray-900 border border-gray-600 rounded-md shadow-sm p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 fira-code text-sm" placeholder="Paste your code here..."></textarea>
-                        </div>
-                        
-                        <button id="review-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center transition-all duration-200">
-                            <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.543L16.5 21.75l-.398-1.207a3.375 3.375 0 00-2.455-2.456L12.75 18l1.207-.398a3.375 3.375 0 002.455-2.456L16.5 14.25l.398 1.207a3.375 3.375 0 002.456 2.456L20.25 18l-1.207.398a3.375 3.375 0 00-2.456 2.456z" />
-                            </svg>
-                            Review Code
-                        </button>
-                    </div>
-                </div>
-                
-                <!-- Output Panel -->
-                <div id="output-panel" class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                    <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-2xl font-semibold text-white">Review Feedback</h2>
-                        <button id="copy-button" title="Copy to Clipboard" class="hidden bg-gray-700 hover:bg-gray-600 text-gray-300 p-2 rounded-md transition-colors">
-                            <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375V9.375a2.25 2.25 0 00-2.25-2.25H1.5A2.25 2.25 0 00-.75 9.375v10.125c0 1.24 1.01 2.25 2.25 2.25h10.5A2.25 2.25 0 0013.5 21.75z" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div id="loader" class="hidden flex flex-col items-center justify-center h-full text-center text-gray-400">
-                        <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <p class="mt-4 text-lg font-medium">Analyzing your code...</p>
-                        <p class="text-sm">This might take a moment.</p>
-                    </div>
-
-                    <div id="placeholder" class="text-center h-full flex flex-col justify-center items-center text-gray-500">
-                         <svg class="w-16 h-16 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
-                        </svg>
-                        <p class="text-lg font-medium">Your code review will appear here.</p>
-                        <p class="text-sm">Just paste your code and click "Review Code" to start.</p>
-                    </div>
-                    
-                    <div id="review-output" class="prose prose-invert max-w-none review-content"></div>
-                </div>
-                
-            </main>
-        </div>
-    </div>
-
+    <!-- Global App ID / Firebase Config -->
     <script>
-        const reviewButton = document.getElementById('review-button');
-        const codeInput = document.getElementById('code-input');
-        const languageSelect = document.getElementById('language-select');
-        const reviewTypeSelect = document.getElementById('review-type');
-        const reviewOutput = document.getElementById('review-output');
-        const loader = document.getElementById('loader');
-        const placeholder = document.getElementById('placeholder');
-        const copyButton = document.getElementById('copy-button');
+        // These will be automatically provided by the Canvas environment.
+        const __app_id = typeof __app_id !== 'undefined' ? __app_id : 'default-code-review-app';
+        const __firebase_config = typeof __firebase_config !== 'undefined' ? __firebase_config : '{"apiKey":"DEMO_KEY","authDomain":"demo.firebaseapp.com","projectId":"demo-project"}';
+        const __initial_auth_token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : undefined;
+    </Sscript>
 
-        // --- Sample Code for Placeholder ---
-        const sampleCode = `function factorial(n) {
-  if (n < 0) {
-    return "Number must be non-negative.";
-  }
-  // Base case: if n is 0, factorial is 1
-  if (n == 0) {
-    return 1;
-  }
-  // Recursive case
-  var result = n * factorial(n - 1);
-  return result;
-}
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            addDoc, 
+            collection, 
+            query, 
+            onSnapshot,
+            serverTimestamp,
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-console.log(factorial(5));`;
-        codeInput.value = sampleCode;
+        // --- GLOBAL APP STATE ---
+        let db;
+        let auth;
+        let userId;
+        let reportsUnsubscribe = null;
         
-        // --- Gemini API Call Logic ---
-        const handleReview = async () => {
-            const code = codeInput.value;
-            const language = languageSelect.value;
-            const reviewType = reviewTypeSelect.value;
+        // --- DOM ELEMENTS ---
+        const fileInput = document.getElementById('file-upload');
+        const reviewButton = document.getElementById('review-button');
+        const reportList = document.getElementById('report-list');
+        const reportView = document.getElementById('report-view');
+        const placeholder = document.getElementById('placeholder');
+        const loader = document.getElementById('loader');
+        const fileDropZone = document.getElementById('file-drop-zone');
+        const fileListDisplay = document.getElementById('file-list-display');
+        const mainView = document.getElementById('main-view');
+        const userIdDisplay = document.getElementById('user-id-display');
 
-            if (!code.trim()) {
-                reviewOutput.innerHTML = '<p class="text-red-400">Please enter some code to review.</p>';
+        // --- FIREBASE INITIALIZATION ---
+        async function initFirebase() {
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug');
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        userIdDisplay.textContent = `User ID: ${userId}`;
+                        console.log("User authenticated:", userId);
+                        // User is signed in, attach Firestore listener
+                        attachReportListener();
+                    } else {
+                        // User is signed out, sign them in
+                        userId = null;
+                        if (reportsUnsubscribe) reportsUnsubscribe();
+                        
+                        try {
+                            if (__initial_auth_token) {
+                                console.log("Signing in with custom token...");
+                                await signInWithCustomToken(auth, __initial_auth_token);
+                            } else {
+                                console.log("Signing in anonymously...");
+                                await signInAnonymously(auth);
+                            }
+                        } catch (authError) {
+                            console.error("Authentication error:", authError);
+                            mainView.innerHTML = `<p class="text-red-400">Error: Could not authenticate. ${authError.message}</p>`;
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error("Firebase initialization failed:", e);
+                mainView.innerHTML = `<p class="text-red-400">Fatal Error: Could not initialize application. Invalid Firebase configuration.</p>`;
+            }
+        }
+
+        // --- FIRESTORE: REAL-TIME REPORT LISTENER ---
+        function attachReportListener() {
+            if (reportsUnsubscribe) reportsUnsubscribe(); // Detach old listener
+
+            if (!db || !userId) {
+                console.warn("Firestore or UserID not ready, skipping listener.");
                 return;
             }
 
-            // UI updates for loading state
+            const reportsCollectionPath = `artifacts/${__app_id}/users/${userId}/reports`;
+            const q = query(collection(db, reportsCollectionPath));
+
+            reportsUnsubscribe = onSnapshot(q, (querySnapshot) => {
+                const reports = [];
+                querySnapshot.forEach((doc) => {
+                    reports.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Sort by timestamp in memory (descending)
+                reports.sort((a, b) => {
+                    const timeA = a.timestamp?.seconds || 0;
+                    const timeB = b.timestamp?.seconds || 0;
+                    return timeB - timeA;
+                });
+                
+                renderReportList(reports);
+            }, (error) => {
+                console.error("Error listening to reports:", error);
+                reportList.innerHTML = `<li class="p-2 text-red-300">Error: ${error.message}</li>`;
+            });
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderReportList(reports) {
+            if (!auth.currentUser) return; // Don't render if auth isn't ready
+
+            if (reports.length === 0) {
+                reportList.innerHTML = `<li class="p-3 text-center text-gray-500">No reports found.</li>`;
+                return;
+            }
+            
+            reportList.innerHTML = reports.map(report => `
+                <li class="border-b border-gray-700 last:border-b-0">
+                    <button data-report-id="${report.id}" class="report-item-btn w-full text-left p-3 hover:bg-gray-700 focus:outline-none focus:bg-gray-700 transition-colors rounded-md block">
+                        <strong class="block text-indigo-400 text-sm truncate">${report.fileNames.join(', ') || 'Report'}</strong>
+                        <span class="text-xs text-gray-400">${new Date(report.timestamp?.seconds * 1000 || Date.now()).toLocaleString()}</span>
+                    </button>
+                </li>
+            `).join('');
+            
+            // Add event listeners to new report buttons
+            document.querySelectorAll('.report-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selectedReport = reports.find(r => r.id === btn.dataset.reportId);
+                    if (selectedReport) {
+                        renderReportView(selectedReport);
+                    }
+                });
+            });
+
+            // Auto-select the first (newest) report if no report is selected
+            if (placeholder.classList.contains('hidden') === false) {
+                 renderReportView(reports[0]);
+            }
+        }
+
+        function renderReportView(report) {
             placeholder.classList.add('hidden');
-            reviewOutput.innerHTML = '';
+            const formattedContent = parseMarkdown(report.reportContent);
+            reportView.innerHTML = `
+                <h2 class="text-2xl font-semibold text-white mb-2">${report.fileNames.join(', ')}</h2>
+                <p class="text-sm text-gray-400 mb-6">Generated on: ${new Date(report.timestamp?.seconds * 1000).toLocaleString()}</p>
+                <div class="report-content">${formattedContent}</div>
+            `;
+        }
+
+        // --- FILE UPLOAD & "BACKEND API" LOGIC ---
+        
+        // Handle file selection
+        function handleFileSelection() {
+            if (fileInput.files.length === 0) {
+                fileListDisplay.innerHTML = '';
+                return;
+            }
+            
+            let fileNames = Array.from(fileInput.files).map(file => `
+                <span class="inline-flex items-center bg-gray-700 rounded-full px-3 py-1 text-sm font-medium text-gray-300 mr-2 mb-2">
+                    <svg class="-ml-1 mr-1.5 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                    ${file.name}
+                </span>
+            `).join('');
+            fileListDisplay.innerHTML = fileNames;
+        }
+
+        // Handle file drag/drop
+        function setupFileDrop() {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                fileDropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                fileDropZone.addEventListener(eventName, () => {
+                    fileDropZone.classList.add('border-indigo-500', 'bg-gray-800');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                fileDropZone.addEventListener(eventName, () => {
+                    fileDropZone.classList.remove('border-indigo-500', 'bg-gray-800');
+                }, false);
+            });
+
+            fileDropZone.addEventListener('drop', (e) => {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelection();
+            }, false);
+
+            fileInput.addEventListener('change', handleFileSelection);
+        }
+
+        // Main function to trigger the review
+        async function handleReviewRequest() {
+            const files = fileInput.files;
+            if (files.length === 0) {
+                showModal("Please select one or more code files to review.");
+                return;
+            }
+            if (!db || !userId) {
+                showModal("Error: Database connection not ready. Please wait a moment and try again.");
+                return;
+            }
+
+            // Show loader and disable button
             loader.classList.remove('hidden');
+            reportView.innerHTML = '';
+            placeholder.classList.add('hidden');
             reviewButton.disabled = true;
             reviewButton.classList.add('opacity-50', 'cursor-not-allowed');
-            copyButton.classList.add('hidden');
 
-            const systemPrompt = `You are an expert code reviewer. Analyze the following code snippet and provide a detailed, constructive review.
-            - Format your response using Markdown.
-            - Use headings for different sections (e.g., ### Overall Feedback, ### Suggestions for Improvement, ### Potential Bugs).
-            - Use bullet points for specific comments.
-            - Use code blocks for corrected or suggested code snippets.
-            - Be clear, concise, and helpful.`;
+            try {
+                // 1. Read all files
+                const fileContents = await Promise.all(Array.from(files).map(readFileAsText));
+                
+                // 2. Call "Backend API" (Gemini) for each file
+                const reviewPromises = fileContents.map(file => callGeminiReviewAPI(file.name, file.content));
+                const reviews = await Promise.all(reviewPromises);
+
+                // 3. Combine reports and save to "Database" (Firestore)
+                const combinedReportContent = reviews.join('\n\n---\n\n');
+                const fileNames = Array.from(files).map(f => f.name);
+
+                const reportsCollectionPath = `artifacts/${__app_id}/users/${userId}/reports`;
+                const reportDoc = {
+                    fileNames: fileNames,
+                    reportContent: combinedReportContent,
+                    timestamp: serverTimestamp()
+                };
+                
+                const docRef = await addDoc(collection(db, reportsCollectionPath), reportDoc);
+                console.log("Report saved with ID:", docRef.id);
+                
+                // Clear file input
+                fileInput.value = null;
+                fileListDisplay.innerHTML = '';
+
+            } catch (error) {
+                console.error("Error during review process:", error);
+                reportView.innerHTML = `<p class="text-red-400">Error: ${error.message}</p>`;
+            } finally {
+                // Hide loader and re-enable button
+                loader.classList.add('hidden');
+                reviewButton.disabled = false;
+                reviewButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                // The onSnapshot listener will automatically show the new report
+            }
+        }
+
+        // Utility to read file content
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve({ name: file.name, content: reader.result });
+                reader.onerror = (error) => reject(error);
+                reader.readAsText(file);
+            });
+        }
+
+        // --- GEMINI API CALL (The "Backend") ---
+        async function callGeminiReviewAPI(fileName, fileContent) {
+            const systemPrompt = `You are an expert code reviewer. Analyze the following code snippet.
+            - Your review MUST focus on:
+                1.  **Readability:** How easy is the code to understand?
+                2.  **Modularity:** Is the code well-structured? Could it be broken into smaller, reusable functions or modules?
+                3.  **Potential Bugs:** Are there any logical errors, edge cases, or common vulnerabilities?
+            - Provide a list of **improvement suggestions** with clear explanations and code examples where possible.
+            - Format your response in Markdown.
+            - Start with a Level 2 Heading (##) with the file name.`;
             
-            const userQuery = `Please review the following ${language} code. The user is asking you to "${reviewType}".\n\n\`\`\`${language.toLowerCase()}\n${code}\n\`\`\``;
-
-            const apiKey = ""; // API key will be provided by the environment
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const userQuery = `## ${fileName}\n\n\`\`\`\n${fileContent}\n\`\`\``;
+            
+            const apiKey = ""; // Provided by environment
+            const apiUrl = `https://generativelen.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
 
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
                 systemInstruction: { parts: [{ text: systemPrompt }] },
             };
 
-            try {
-                // Call API with exponential backoff
-                const response = await callApiWithBackoff(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error?.message || `HTTP error! status: ${response.status}`);
-                }
+            const response = await callApiWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
 
-                const result = await response.json();
-                const candidate = result.candidates?.[0];
-
-                if (candidate && candidate.content?.parts?.[0]?.text) {
-                    const reviewText = candidate.content.parts[0].text;
-                    reviewOutput.innerHTML = parseMarkdown(reviewText);
-                    copyButton.classList.remove('hidden');
-                } else {
-                    throw new Error("Received an invalid response from the API.");
-                }
-            } catch (error) {
-                console.error('API Error:', error);
-                reviewOutput.innerHTML = `<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded-md">
-                    <strong class="font-bold">Error:</strong>
-                    <span class="block sm:inline">${error.message || 'Failed to get review. Please try again.'}</span>
-                </div>`;
-            } finally {
-                // Restore UI state
-                loader.classList.add('hidden');
-                reviewButton.disabled = false;
-                reviewButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || `API error for ${fileName}: ${response.status}`);
             }
-        };
 
-        // --- Exponential Backoff for API Retries ---
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+
+            if (candidate && candidate.content?.parts?.[0]?.text) {
+                return candidate.content.parts[0].text;
+            } else {
+                return `## ${fileName}\n\n*No review comments generated.*`;
+            }
+        }
+
+        // --- API RETRY LOGIC ---
         async function callApiWithBackoff(url, options, retries = 3, delay = 1000) {
             try {
                 return await fetch(url, options);
             } catch (error) {
                 if (retries > 0) {
-                    // Don't log retries to console as errors
                     await new Promise(resolve => setTimeout(resolve, delay));
                     return callApiWithBackoff(url, options, retries - 1, delay * 2);
                 } else {
@@ -285,60 +435,126 @@ console.log(factorial(5));`;
                 }
             }
         }
-        
-        // --- Simple Markdown to HTML Parser ---
+
+        // --- UTILITIES (Markdown Parser & Modal) ---
         function parseMarkdown(text) {
              let html = text
-                // Code blocks (```...```)
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;') // Escape HTML first
                 .replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-                    const escapedCode = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    return `<pre><code class="language-${lang}">${escapedCode.trim()}</code></pre>`;
+                    return `<pre><code class="language-${lang}">${code.trim()}</code></pre>`;
                 })
-                // Headings (###, ##, #)
-                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
                 .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-                .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-                // Bold (**...**)
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
                 .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                // Italic (*...*)
                 .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                // Inline code (`...`)
                 .replace(/`([^`]+)`/g, '<code>$1</code>')
-                // Unordered lists (- or *)
                 .replace(/^\s*[-*] (.*$)/gim, '<ul><li>$1</li></ul>')
-                .replace(/<\/ul>\n<ul>/g, ''); // Join consecutive list items
+                .replace(/<\/ul>\n<ul>/g, '');
             
-             // Paragraphs (handle newlines)
              return html.split('\n').map(p => {
                  if (p.trim().startsWith('<') || p.trim() === '') return p;
                  return `<p>${p}</p>`;
-             }).join('').replace(/<p><(h[1-3]|ul|pre)>/g, '<$1>').replace(/<\/(h[1-3]|ul|pre)><\/p>/g, '</$1>');
+             }).join('').replace(/<p><(h[2-3]|ul|pre)>/g, '<$1>').replace(/<\/(h[2-3]|ul|pre)><\/p>/g, '</$1>');
         }
 
-        // --- Clipboard Logic ---
-        const handleCopy = () => {
-            // Using a temporary textarea for robust copying
-            const tempTextArea = document.createElement('textarea');
-            tempTextArea.value = reviewOutput.innerText; // Use innerText to get clean text
-            document.body.appendChild(tempTextArea);
-            tempTextArea.select();
-            // Using execCommand as a fallback for iframe environments
-            try {
-                document.execCommand('copy');
-                copyButton.title = 'Copied!';
-                setTimeout(() => { copyButton.title = 'Copy to Clipboard'; }, 2000);
-            } catch (err) {
-                console.error('Failed to copy text: ', err);
-                copyButton.title = 'Copy failed!';
-                 setTimeout(() => { copyButton.title = 'Copy to Clipboard'; }, 2000);
-            }
-            document.body.removeChild(tempTextArea);
-        };
+        function showModal(message) {
+            // A simple modal implementation since alert() is forbidden
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'bg-gray-800 p-6 rounded-lg shadow-xl max-w-sm w-full mx-4';
+            
+            const messageEl = document.createElement('p');
+            messageEl.className = 'text-gray-200 mb-4';
+            messageEl.textContent = message;
+            
+            const closeButton = document.createElement('button');
+            closeButton.className = 'w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors';
+            closeButton.textContent = 'OK';
+            
+            closeButton.onclick = () => document.body.removeChild(modalBackdrop);
+            
+            modalContent.appendChild(messageEl);
+            modalContent.appendChild(closeButton);
+            modalBackdrop.appendChild(modalContent);
+            document.body.appendChild(modalBackdrop);
+            closeButton.focus();
+        }
 
-        // --- Event Listeners ---
-        reviewButton.addEventListener('click', handleReview);
-        copyButton.addEventListener('click', handleCopy);
+        // --- STARTUP ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            setupFileDrop();
+            reviewButton.addEventListener('click', handleReviewRequest);
+        });
 
     </script>
+
+    <!-- Main Application UI -->
+    <div id="main-view" class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar: Upload & Report List -->
+        <aside class="w-1/3 max-w-md h-screen flex flex-col bg-gray-800 border-r border-gray-700">
+            <!-- Header -->
+            <header class="p-4 border-b border-gray-700">
+                <h1 class="text-2xl font-bold text-white">AI Review System</h1>
+                <span id="user-id-display" class="text-xs text-gray-500 fira-code">Connecting...</span>
+            </header>
+            
+            <!-- File Upload Section -->
+            <div class="p-4 space-y-4 border-b border-gray-700">
+                <label for="file-upload" class="block text-sm font-medium text-gray-300 mb-2">Upload Code Files</label>
+                
+                <div id="file-drop-zone" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-indigo-500 transition-colors">
+                    <svg class="mx-auto h-12 w-12 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" /></svg>
+                    <p class="mt-2 text-sm text-gray-400">Drag & drop files or <span class="font-semibold text-indigo-400">click to browse</span></p>
+                    <input id="file-upload" type="file" multiple class="hidden">
+                </div>
+                
+                <div id="file-list-display" class="flex flex-wrap gap-2">
+                    <!-- Selected files will appear here -->
+                </div>
+
+                <button id="review-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center transition-all duration-200">
+                    <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+                    </svg>
+                    Analyze & Review Files
+                </button>
+            </div>
+
+            <!-- Report List Section -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <h2 class="text-lg font-semibold text-gray-200 mb-3">Recent Reports</h2>
+                <ul id="report-list" class="space-y-1">
+                    <li class="p-3 text-center text-gray-500">Loading reports...</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Main Panel: Report View -->
+        <main class="flex-1 h-screen overflow-y-auto bg-gray-900">
+            <div id="placeholder" class="flex flex-col items-center justify-center h-full text-center text-gray-600">
+                <svg class="w-20 h-20 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h12M3.75 3.75h16.5M3.75 12h16.5m-16.5 4.5h16.5M3.75 12a2.25 2.25 0 0 1-2.25-2.25V6a2.25 2.25 0 0 1 2.25-2.25h16.5A2.25 2.25 0 0 1 22.5 6v4.5a2.25 2.25 0 0 1-2.25 2.25m-16.5 4.5a2.25 2.25 0 0 0-2.25 2.25v3.75c0 1.24 1.01 2.25 2.25 2.25h16.5c1.24 0 2.25-1.01 2.25-2.25v-3.75a2.25 2.25 0 0 0-2.25-2.25m-16.5 4.5h16.5" />
+                </svg>
+                <p class="text-xl font-medium">Welcome to your Code Review Dashboard</p>
+                <p class="text-sm">Upload your code files on the left to start a new review, or select a previous report to view it here.</p>
+            </div>
+
+            <div id="loader" class="hidden flex flex-col items-center justify-center h-full text-center text-gray-400">
+                <div class="spinner"></div>
+                <p class="mt-4 text-lg font-medium">Analyzing your code...</p>
+                <p class="text-sm">This may take a moment. Reports will be saved and shown on the left.</p>
+            </div>
+            
+            <div id="report-view" class="p-8 lg:p-12">
+                <!-- Selected report content will be injected here -->
+            </div>
+        </main>
+    </div>
+
 </body>
 </html>
+
